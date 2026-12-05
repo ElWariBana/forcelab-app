@@ -5,7 +5,7 @@
  * Code identifiers are English; user-facing labels are Spanish.
  */
 
-export type DayType = "upper" | "lower" | "rest" | "push_bilbo" | "push_heavy" | "pull" | "leg";
+export type DayType = "upper" | "lower" | "rest" | "push_bilbo" | "push_heavy" | "pull" | "leg" | "custom";
 
 export interface PresetSet {
   /** Number of working sets. */

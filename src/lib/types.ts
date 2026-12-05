@@ -42,7 +42,49 @@ export interface ExerciseCycle {
   completed_at: string | null;
 }
 
-export type SetCategory = "explosive_bilbo" | "heavy_strength" | "hypertrophy" | "warmup";
+export type ExerciseCategory = "compound" | "isolation" | "explosive";
+export type Equipment = "barbell" | "dumbbell" | "machine" | "cable" | "bodyweight";
+
+/** Row of `exercises_catalog` (Sprint 3): biomechanical profile of an exercise. */
+export interface ExerciseCatalogItem {
+  id: string;
+  name: string;
+  category: ExerciseCategory;
+  equipment: Equipment;
+  primary_muscle: string;
+  /** Fraction of each set credited to a muscle, e.g. `{ "chest": 1, "triceps": 0.5 }`. */
+  muscle_weights: Record<string, number>;
+  /** 0..10 stress per joint, e.g. `{ "shoulder": 7, "elbow": 6 }`. */
+  joint_stress: Record<string, number>;
+  default_rep_min: number;
+  default_rep_max: number;
+}
+
+/** Row of `user_routines`: a weekly routine. Only one is active per user. */
+export interface UserRoutine {
+  id: string;
+  user_id: string;
+  name: string;
+  days_per_week: number;
+  is_active: boolean;
+}
+
+/** Row of `routine_exercises`: one exercise placed on a day of a routine. */
+export interface RoutineExercise {
+  id: string;
+  user_id: string;
+  routine_id: string;
+  exercise_id: string;
+  /** 1..7 */
+  day_number: number;
+  day_label: string | null;
+  order_index: number;
+  target_sets: number;
+  rep_range_min: number;
+  rep_range_max: number;
+}
+
+export type SetCategory ="explosive_bilbo" | "heavy_strength" | "hypertrophy" | "warmup";
 export type BarSpeed = "explosive" | "fast" | "moderate" | "grind";
 
 export interface Methodology {

@@ -2,7 +2,9 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import type { UserProgram } from "@/lib/types";
-import { findDay } from "@/lib/presets/defaultSplit";
+import { findDay, type PresetDay } from "@/lib/presets/defaultSplit";
+import { draftFromRows, parseRoutineDayKey, toPresetDay } from "@/lib/routines/model";
+import { loadActiveRoutine, loadCatalog } from "@/lib/routines/routineActions";
 import { getDayRecommendations } from "@/lib/progression/recommendations";
 import { describePrescription } from "@/lib/progression/messages";
 import { WorkoutLogger } from "./WorkoutLogger";
@@ -41,7 +43,17 @@ async function WorkoutContent({ params }: { params: Promise<{ day: string }> }) 
   const prog = program as UserProgram | null;
   if (!prog?.split_structure) redirect("/onboarding");
 
-  const dayConfig = findDay(prog.split_structure, day);
+  // "routine-N" opens day N of the custom routine built in /routine-builder.
+  const routineDay = parseRoutineDayKey(day);
+  let dayConfig: PresetDay | undefined;
+  if (routineDay !== null) {
+    const [catalog, active] = await Promise.all([loadCatalog(supabase), loadActiveRoutine(supabase, user.id)]);
+    if (!catalog.ok || !active.ok || !active.data) notFound();
+    const rows = draftFromRows(active.data.exercises).filter((d) => d.dayNumber === routineDay);
+    dayConfig = toPresetDay(routineDay, rows, catalog.data) ?? undefined;
+  } else {
+    dayConfig = findDay(prog.split_structure, day);
+  }
   if (!dayConfig || dayConfig.type === "rest") notFound();
 
   const recommendations = await getDayRecommendations(supabase, user.id, dayConfig);
