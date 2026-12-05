@@ -75,7 +75,7 @@ For the Product Owner and the Architect. Companion to `docs/PROJECT_STATE.md`.
 | :--- | :--- |
 | `npm run lint` | 0 errors, 0 warnings |
 | `npm run typecheck` | 0 errors |
-| `npm run test:coverage` | 357 tests pass; 99.28% statements, 96.81% branches, 100% functions and lines |
+| `npm run test:coverage` | 415 tests pass; 99.17% statements, 95.32% branches, 99.46% functions, 99.80% lines |
 | `npm run build` | Compiles; `/routine-builder` listed as a partial-prerender route |
 | Workflows | YAML parses; **not** checked with `actionlint` (could not be installed) |
 | Browser | **Not tested.** No browser or Supabase connection was available |
@@ -90,7 +90,8 @@ For the Product Owner and the Architect. Companion to `docs/PROJECT_STATE.md`.
 
 ## 7. Known gaps
 
-- No automated test renders the React components.
+- Only the Sprint 3 components (`RoutineBuilder`, `AuditPanel`, `GoalForm`) are rendered by tests.
+  `WorkoutLogger`, `OnboardingForm` and the server pages are still untested.
 - Catalog exercises are matched to goals and set logs by name, not id (`FUTURE_IMPROVEMENTS.md` #2).
 - A template slot whose exercise is missing from the catalog is skipped and reported, not created.
 - The seed uses English exercise names; the UI shows them as stored.

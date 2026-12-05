@@ -38,7 +38,8 @@ control that addresses it, where the evidence lives, and its current status.
 
 Coverage is measured over `src/lib/math`, `src/lib/validation`, `src/lib/science-engine`,
 `src/lib/routines`, the pure analytics and matching modules, the goal actions and
-`next.config.ts`. UI components are not part of the threshold.
+`next.config.ts`, plus the Sprint 3 components `RoutineBuilder`, `AuditPanel` and `GoalForm`
+(rendered with jsdom and Testing Library). Other UI components are not part of the threshold yet.
 
 ---
 

@@ -162,16 +162,18 @@ new rows back and leaves the previous routine untouched.
 
 | Metric | Value | Threshold |
 | :--- | :--- | :--- |
-| Test files | 13 | |
-| Tests | 357 | |
-| Statements | 99.28% | 95% |
-| Branches | 96.81% | 90% |
-| Functions | 100% | 95% |
-| Lines | 100% | 95% |
+| Test files | 16 | |
+| Tests | 415 | |
+| Statements | 99.17% | 95% |
+| Branches | 95.32% | 90% |
+| Functions | 99.46% | 95% |
+| Lines | 99.80% | 95% |
 
 Measured: `src/lib/math`, `src/lib/validation`, `src/lib/science-engine`,
-`src/lib/routines`, `src/lib/progression/{analytics,matching,goalActions}.ts`, `next.config.ts`.
-**Not measured:** React components and server pages (no DOM test environment yet).
+`src/lib/routines`, `src/lib/progression/{analytics,matching,goalActions}.ts`, `next.config.ts`, and since
+Sprint 3 the components `RoutineBuilder`, `AuditPanel` and `GoalForm` (jsdom + Testing Library,
+opt in per file with a `// @vitest-environment jsdom` comment).
+**Not measured:** server pages, `WorkoutLogger`, `OnboardingForm`, the auth forms, `EvolutionChart`.
 
 ---
 
@@ -183,7 +185,7 @@ Measured: `src/lib/math`, `src/lib/validation`, `src/lib/science-engine`,
 | Run `supabase/seed/exercises_catalog.sql` | The catalog may be empty; the builder shows a notice when it is |
 | Review catalog and landmark values | `muscle_weights`, `joint_stress` and the MEV/MAV/MRV constants are an editorial estimate |
 | Browser check of `/routine-builder` and the CSP | Not done: no browser session was available |
-| UI component tests (jsdom + Testing Library) | `RoutineBuilder`, `WorkoutLogger`, `OnboardingForm` |
+| Extend component tests | `WorkoutLogger`, `OnboardingForm`, auth forms (the Sprint 3 components are covered) |
 | Link goals to catalog exercises by id | `FUTURE_IMPROVEMENTS.md` #2 (still name matching) |
 | `actionlint` on the new workflows | Only a YAML parse was possible in Sprint 3 |
 | Sprint 4 | Not specified yet |
