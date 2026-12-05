@@ -37,6 +37,7 @@ const CATEGORY_BY_DAY: Record<DayType, SetCategory> = {
   pull: "hypertrophy",
   leg: "hypertrophy",
   rest: "hypertrophy",
+  custom: "hypertrophy",
 };
 
 function categoryFor(day: PresetDay, exercise: PresetExercise): SetCategory {
@@ -75,7 +76,8 @@ export function WorkoutLogger({
   recommendations,
 }: {
   userId: string;
-  programId: string;
+  /** Null when the session comes from a custom routine and there is no program row. */
+  programId: string | null;
   day: PresetDay;
   benchPr: number | null;
   recommendations: ExerciseRecommendationView[];

@@ -11,7 +11,8 @@ import {
 } from "@/lib/progression/messages";
 import { defaultsFor, validateGoal, type GoalFormValues } from "@/lib/progression/goalActions";
 import { usesCycles } from "@/lib/math/progressionEngine";
-import type { MuscleGroup, ProgressionType, UserGoal } from "@/lib/types";
+import { muscleGroupFor } from "@/lib/routines/model";
+import type { ExerciseCatalogItem, MuscleGroup, ProgressionType, UserGoal } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -25,15 +26,25 @@ function toNumber(value: string): number | null {
 const muscleItems = MUSCLE_GROUPS.map((g) => ({ value: g, label: MUSCLE_GROUP_LABELS[g] }));
 const typeItems = PROGRESSION_TYPES.map((t) => ({ value: t, label: PROGRESSION_LABELS[t] }));
 
+const CUSTOM = "custom";
+
 export function GoalForm({
   goal,
+  catalog,
   onSubmit,
   onCancel,
 }: {
   goal: UserGoal | null;
+  catalog: ExerciseCatalogItem[];
   onSubmit: (values: GoalFormValues) => Promise<string | null>;
   onCancel: () => void;
 }) {
+  const catalogItems = [
+    { value: CUSTOM, label: "Otro (escribir nombre)" },
+    ...catalog.map((c) => ({ value: c.id, label: c.name })),
+  ];
+  const initialCatalogId = catalog.find((c) => c.name === goal?.exercise_name)?.id ?? CUSTOM;
+  const [catalogId, setCatalogId] = useState(initialCatalogId);
   const initialType = goal?.progression_type ?? "double_progression";
   const defaults = defaultsFor(initialType, goal?.exercise_name);
 
@@ -51,6 +62,20 @@ export function GoalForm({
 
   const cycleBased = usesCycles(type);
   const isEdit = goal != null;
+
+  /** Picking from the catalog fills the name and the muscle group; the user can still edit both. */
+  function pickFromCatalog(id: string) {
+    setCatalogId(id);
+    const item = catalog.find((c) => c.id === id);
+    if (!item) return;
+    setExerciseName(item.name);
+    const group = muscleGroupFor(item.primary_muscle);
+    if (group) setMuscleGroup(group);
+    // The catalog knows the usual rep range and the equipment, so the defaults follow it.
+    setRepMin(String(item.default_rep_min));
+    setRepMax(String(item.default_rep_max));
+    setStep(String(item.equipment === "dumbbell" || item.equipment === "cable" ? 1.25 : 2.5));
+  }
 
   function changeType(next: ProgressionType) {
     setType(next);
@@ -86,13 +111,34 @@ export function GoalForm({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
+      {catalog.length > 0 && !isEdit ? (
+        <div className="flex flex-col gap-1.5">
+          <Label>Catálogo biomecánico</Label>
+          <Select items={catalogItems} value={catalogId} onValueChange={(v) => pickFromCatalog(v ?? CUSTOM)}>
+            <SelectTrigger className="h-10 w-full" aria-label="Elegir ejercicio del catálogo">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {catalogItems.map((i) => (
+                <SelectItem key={i.value} value={i.value}>
+                  {i.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      ) : null}
+
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="goal-exercise">Ejercicio</Label>
         <Input
           id="goal-exercise"
           placeholder="Ej: Press de Banca Plano"
           value={exerciseName}
-          onChange={(e) => setExerciseName(e.target.value)}
+          onChange={(e) => {
+            setExerciseName(e.target.value);
+            setCatalogId(CUSTOM);
+          }}
           className="h-10"
         />
       </div>

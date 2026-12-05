@@ -1,0 +1,110 @@
+name: Auto PR to develop
+
+# Opens a pull request into `develop` for every pushed work branch and asks
+# GitHub to merge it automatically once the required checks pass.
+#
+# IMPORTANT: --auto only waits for what branch protection requires. If `develop`
+# has no required status checks, GitHub merges as soon as the PR is mergeable.
+# See docs/ISO_25010_AND_SECURITY.md section 3.3 for the protection to enable.
+
+on:
+  push:
+    branches:
+      - "feature/**"
+      - "feat/**"
+      - "bugfix/**"
+      - "fix/**"
+      - "hotfix/**"
+      - "chore/**"
+      - "docs/**"
+
+# Least privilege: the job needs to write pull requests and nothing else.
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: auto-pr-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  open-pr:
+    name: Open pull request
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      OWNER: ElWariBana
+      # Branch name and commit text are untrusted input: they only travel through env vars.
+      BRANCH: ${{ github.ref_name }}
+    steps:
+      # Needed to read the commit log of the branch.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Find an existing pull request
+        id: existing
+        run: |
+          count=$(gh pr list --head "$BRANCH" --base develop --state open --json number --jq 'length')
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+
+      - name: Build title and body
+        if: steps.existing.outputs.count == '0'
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin develop
+
+          # Title: the first commit of the branch that is not on develop, else the branch name.
+          title=$(git log origin/develop..HEAD --reverse --format=%s | head -n 1)
+          if [ -z "$title" ]; then
+            echo "Nothing to merge: the branch has no commits beyond develop."
+            echo "skip=true" >> "$GITHUB_ENV"
+            exit 0
+          fi
+
+          {
+            echo "## Resumen"
+            echo
+            git log origin/develop..HEAD --reverse --format='- %s'
+            echo
+            echo "## Estado"
+            echo
+            echo "Pull request abierto automáticamente al subir \`$BRANCH\`."
+            echo "Se fusiona solo cuando pasen los checks obligatorios de la rama \`develop\`."
+          } > pr-body.md
+          printf '%s' "$title" > pr-title.txt
+
+      - name: Create pull request
+        id: create
+        if: steps.existing.outputs.count == '0' && env.skip != 'true'
+        run: |
+          set -euo pipefail
+          url=$(gh pr create \
+            --base develop \
+            --head "$BRANCH" \
+            --title "$(cat pr-title.txt)" \
+            --body-file pr-body.md \
+            --assignee "$OWNER")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Created $url"
+
+      # GitHub rejects a review request addressed to the PR author. That is expected
+      # when the owner pushed the branch, so it must not fail the workflow.
+      - name: Request review
+        if: steps.create.outputs.url != ''
+        env:
+          PR_URL: ${{ steps.create.outputs.url }}
+        run: |
+          gh pr edit "$PR_URL" --add-reviewer "$OWNER" \
+            || echo "::notice::Review not requested (the author cannot review their own pull request)."
+
+      # Auto-merge waits for the required checks. Squash, as requested for this flow.
+      - name: Enable auto-merge
+        if: steps.create.outputs.url != ''
+        env:
+          PR_URL: ${{ steps.create.outputs.url }}
+        run: |
+          gh pr merge "$PR_URL" --auto --squash \
+            || echo "::warning::Auto-merge could not be enabled. Check that 'Allow auto-merge' is on and that develop requires status checks."

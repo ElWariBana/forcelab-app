@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { BedDouble, ChevronRight, Dumbbell, Target } from "lucide-react";
+import { BedDouble, ChevronRight, Dumbbell, LayoutList, Target } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import type { UserGoal, UserProgram, WorkoutLog } from "@/lib/types";
 import type { SetPoint } from "@/lib/progression/analytics";
@@ -152,6 +152,17 @@ async function DashboardContent() {
           </ul>
         )}
       </section>
+
+      <nav aria-label="Secciones" className="grid grid-cols-2 gap-2">
+        <Link href="/routine-builder" className="flex items-center gap-2 rounded-xl border bg-card p-3 text-sm font-medium hover:bg-secondary/40">
+          <LayoutList className="size-5 text-primary" aria-hidden />
+          Constructor de rutinas
+        </Link>
+        <Link href="/goals" className="flex items-center gap-2 rounded-xl border bg-card p-3 text-sm font-medium hover:bg-secondary/40">
+          <Target className="size-5 text-primary" aria-hidden />
+          Mis metas
+        </Link>
+      </nav>
 
       <section className="flex flex-col gap-2">
         <h2 className="text-sm font-semibold text-muted-foreground">

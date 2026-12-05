@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import type { UserGoal } from "@/lib/types";
+import { loadCatalog } from "@/lib/routines/routineActions";
 import { GoalsManager } from "./GoalsManager";
 
 // Authenticated route: it reads the session, so it is allowed to block navigation.
@@ -24,7 +25,7 @@ async function GoalsContent() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const [{ data: goals }, { data: program }] = await Promise.all([
+  const [{ data: goals }, { data: program }, catalog] = await Promise.all([
     supabase
       .from("user_goals")
       .select("*")
@@ -39,6 +40,7 @@ async function GoalsContent() {
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
+    loadCatalog(supabase),
   ]);
 
   return (
@@ -47,6 +49,8 @@ async function GoalsContent() {
         userId={user.id}
         programId={(program as { id: string } | null)?.id ?? null}
         goals={(goals ?? []) as UserGoal[]}
+        // The catalog is a convenience: if it fails the form still accepts a typed name.
+        catalog={catalog.ok ? catalog.data : []}
       />
     </main>
   );

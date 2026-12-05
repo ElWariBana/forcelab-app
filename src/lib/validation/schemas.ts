@@ -186,6 +186,60 @@ export const setDraftSchema = z.object({
   reps: intIn("Las repeticiones", 1, 100),
 });
 
+// ---------------------------------------------------------------------------
+// Routines (user_routines, routine_exercises) - Sprint 3
+// ---------------------------------------------------------------------------
+
+/** Free text shown as a day title, e.g. "Push 1". */
+const dayLabelSchema = z
+  .string()
+  .trim()
+  .max(40, "Máximo 40 caracteres.")
+  .regex(NAME_PATTERN, "El nombre del día solo puede tener letras, números y signos simples.");
+
+export const routineExerciseSchema = z
+  .object({
+    exerciseId: z.string().uuid("Ejercicio no válido."),
+    dayNumber: intIn("El día", 1, 7),
+    dayLabel: dayLabelSchema.nullable().optional(),
+    orderIndex: intIn("El orden", 0, 49),
+    targetSets: intIn("Las series", 1, 10),
+    repRangeMin: intIn("Las repeticiones mínimas", 1, 50),
+    repRangeMax: intIn("Las repeticiones máximas", 1, 50),
+  })
+  .refine((v) => (v.repRangeMax as number) >= (v.repRangeMin as number), {
+    message: "Las repeticiones máximas no pueden ser menores que las mínimas.",
+    path: ["repRangeMax"],
+  });
+export type RoutineExerciseInput = z.infer<typeof routineExerciseSchema>;
+
+/** Most exercises a weekly routine may hold (7 days x 8 exercises, with margin). */
+export const MAX_ROUTINE_EXERCISES = 60;
+
+export const routineSchema = z
+  .object({
+    name: trimmed(60).regex(NAME_PATTERN, "El nombre solo puede tener letras, números y signos simples."),
+    exercises: z
+      .array(routineExerciseSchema)
+      .min(1, "Agrega al menos un ejercicio a tu rutina.")
+      .max(MAX_ROUTINE_EXERCISES, `Una rutina admite como máximo ${MAX_ROUTINE_EXERCISES} ejercicios.`),
+  })
+  .superRefine((v, ctx) => {
+    const seen = new Set<string>();
+    v.exercises.forEach((e, index) => {
+      const key = `${e.dayNumber}:${e.exerciseId}`;
+      if (seen.has(key)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["exercises", index, "exerciseId"],
+          message: "No puedes repetir el mismo ejercicio en un mismo día.",
+        });
+      }
+      seen.add(key);
+    });
+  });
+export type RoutineInput = z.infer<typeof routineSchema>;
+
 /** Returns the first Spanish error message of a failed parse, or null when valid. */
 export function firstError(result: { success: boolean; error?: z.ZodError }): string | null {
   if (result.success) return null;

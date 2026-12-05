@@ -5,7 +5,7 @@ and, separately, what is known to be missing. Nothing here is aspirational.
 
 - **Scope:** web application `forcelab-app` (Next.js 16, Supabase, Vercel).
 - **Branching:** work on `develop`, promote to `main` through a pull request.
-- **Last reviewed:** Sprint 2 close (2026-11-20).
+- **Last reviewed:** Sprint 3 close (2026-12-05).
 
 ---
 
@@ -36,8 +36,10 @@ control that addresses it, where the evidence lives, and its current status.
 | Known high or critical dependency vulnerabilities | 0 | `npm audit --audit-level=high` |
 | Leaked secrets in history | 0 | gitleaks |
 
-Coverage is measured over `src/lib/math`, `src/lib/validation` and the pure
-analytics and matching modules. UI components are not part of the threshold.
+Coverage is measured over `src/lib/math`, `src/lib/validation`, `src/lib/science-engine`,
+`src/lib/routines`, the pure analytics and matching modules, the goal actions and
+`next.config.ts`, plus the Sprint 3 components `RoutineBuilder`, `AuditPanel` and `GoalForm`
+(rendered with jsdom and Testing Library). Other UI components are not part of the threshold yet.
 
 ---
 
@@ -155,12 +157,57 @@ push / pull_request (develop, main)
 - **`typecheck` runs `next typegen` first.** Next.js generates global types such as
   `LayoutProps` during the build; without that step a clean checkout fails to type-check.
 
+### 3.3 Auto-PR and auto-merge (Sprint 3)
+
+File: `.github/workflows/auto-pr-to-develop.yml`. Every push to a work branch
+(`feature/**`, `feat/**`, `bugfix/**`, `fix/**`, `hotfix/**`, `chore/**`, `docs/**`)
+opens a pull request into `develop` if none is open, assigns and asks for review
+from the owner, and runs `gh pr merge --auto --squash`.
+
+**`--auto` only waits for what branch protection requires.** GitHub merges an
+auto-merge pull request as soon as the branch rules are satisfied. If `develop`
+has no required status checks, that moment is immediately, before the CI has run.
+At the end of Sprint 3 `develop` required a pull request but **no status checks**,
+so the guarantee "wait for quality and security" does not hold until it is enabled:
+
+```bash
+gh api -X PUT repos/ElWariBana/forcelab-app/branches/develop/protection \
+  --input - <<'JSON'
+{
+  "required_status_checks": {
+    "strict": true,
+    "contexts": ["Quality and tests", "Security audit (SCA, secrets, SAST)", "SonarCloud"]
+  },
+  "enforce_admins": false,
+  "required_pull_request_reviews": { "required_approving_review_count": 0 },
+  "restrictions": null
+}
+JSON
+```
+
+For the owner to also approve manually, raise `required_approving_review_count` to 1
+and turn on "Require review from Code Owners" with a `CODEOWNERS` file.
+GitHub does not let an author approve their own pull request, so a required
+approval blocks every pull request the owner opens themselves.
+
+Workflow hardening: the branch name and commit text are untrusted, so they reach
+the shell only through environment variables, never through `${{ }}` inside `run:`;
+the job has `pull-requests: write` and nothing else.
+
+The pushed commit that opens the pull request is made with `GITHUB_TOKEN`, and
+GitHub does not start new workflow runs for events caused by that token. The
+checks of the branch itself run on the branch's own `push`, so this does not skip
+them, but a pull request created by `GITHUB_TOKEN` does not trigger the
+`pull_request` event for the CI. If the required checks do not appear on the
+pull request, push another commit or use a personal access token for `gh pr create`.
+
 ---
 
 ## 4. Local verification
 
 Validate the workflow file with [actionlint](https://github.com/rhysd/actionlint) before pushing it:
 a YAML parser alone accepts files that GitHub rejects (a :all: token in an unquoted value broke the first version).
+Sprint 3 workflows were checked with a YAML parser only, because actionlint could not be installed in that session.
 
 
 Run before every commit to `develop`:
