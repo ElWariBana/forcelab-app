@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 /** Route prefixes that require an authenticated user. */
-export const PROTECTED_PREFIXES = ["/dashboard", "/onboarding", "/workout"] as const;
+export const PROTECTED_PREFIXES = ["/dashboard", "/onboarding", "/workout", "/goals", "/routine-builder"] as const;
 
 /** Auth pages that signed-in users should skip. */
 const AUTH_PATHS = ["/login", "/register"];

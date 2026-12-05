@@ -10,6 +10,8 @@ export const config = {
     "/dashboard/:path*",
     "/onboarding/:path*",
     "/workout/:path*",
+    "/goals/:path*",
+    "/routine-builder/:path*",
     "/login",
     "/register",
   ],

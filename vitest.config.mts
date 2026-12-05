@@ -17,6 +17,9 @@ export default defineConfig({
         "src/lib/math/**/*.ts",
         "src/lib/progression/{analytics,matching,goalActions}.ts",
         "src/lib/validation/**/*.ts",
+        // Sprint 3: biomechanical engine and routine logic (the UI on top is not measured).
+        "src/lib/science-engine/**/*.ts",
+        "src/lib/routines/**/*.ts",
         // The HTTP security policy is a security decision, so it is covered too.
         "next.config.ts",
       ],

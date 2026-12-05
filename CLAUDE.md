@@ -11,9 +11,19 @@ ForceLab is a science-based, multi-tenant strength & hypertrophy SaaS web applic
   - All code, file names, variables, TypeScript interfaces, database tables/columns, and git commits MUST be in **English**.
   - All user-facing UI text, labels, alerts, and fitness terminology MUST be in **Spanish** (Chilean/neutral Spanish).
 
-## 3. Git Workflow Rules
-- **Active Development Branch:** Always work on `develop`. Never commit directly to `main`.
+## 3. Git Workflow Rules (strict Gitflow)
+- **Never push directly to `main` or `develop`.** Every sprint, feature or fix is built on a short branch
+  created from `develop`, with one of these prefixes: `feat/*`, `feature/*`, `fix/*`, `bugfix/*`,
+  `hotfix/*`, `chore/*`, `docs/*`.
+- **Flow:** push the branch -> the `Auto PR to develop` workflow opens a pull request into `develop` and
+  enables auto-merge -> the quality and security checks run -> it merges into `develop`. `develop` is
+  promoted to `main` through a separate pull request, by the Product Owner.
 - **Commit Convention:** Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`).
+- **Versioning:** each merged sprint gets a semantic version tag (`v0.3.0`, ...). Fixes get a patch bump.
+- **Architect handoff protocol.** When a sprint closes, or after any structural change, update
+  `docs/PROJECT_STATE.md` (`src/` tree, full Supabase schema and RLS policies, signatures of the
+  scientific and Zod functions, test coverage, pending work) and write `docs/sprints/SPRINT_<N>_HANDOFF.md`
+  with the technical detail for the Product Owner and the Architect to review.
 
 ## 4. Directory Structure
 ```text
@@ -23,16 +33,21 @@ ForceLab is a science-based, multi-tenant strength & hypertrophy SaaS web applic
     /dashboard         # Main progress hub & routine overview
     /onboarding        # Initial profile, PR & methodology setup
     /goals             # Multi-exercise goal manager (create/edit/close, register official PR)
-    /workout/[day]     # Active mobile-first gym logger with automatic recommendations
+    /routine-builder   # Weekly routine builder with the live scientific audit panel (Sprint 3)
+    /workout/[day]     # Active mobile-first gym logger; day = preset key or `routine-N` (custom routine)
   /components
     /ui                # Shadcn components
     /workout           # Rest timer, set logger cards, RIR selectors, recommendation card
+    /routine           # Audit panel (MEV/MAV/MRV bars, joint and balance alerts)
   /lib
     /supabase          # client.ts, server.ts, middleware.ts
     /math
       e1rm.ts              # Hybrid e1RM calculator (Brzycki + high-rep dampening)
       progressionEngine.ts # Pure dual progression engine (see section 5)
     /progression           # Data + Spanish text around the engine (matching, messages, actions, analytics)
+    /science-engine
+      volumeAndRisk.ts     # Fractional weekly volume, MEV/MAV/MRV audit, joint overlap, antagonist balance
+    /routines              # Routine model (templates, filters, conversions) and Supabase actions
     /presets
       defaultSplit.ts  # Pre-configured UP-X-P-P-L template
 /supabase/migrations   # SQL migrations (documentation; run by hand in the Supabase editor)
@@ -50,6 +65,18 @@ ForceLab is a science-based, multi-tenant strength & hypertrophy SaaS web applic
 - `exercise_cycles` (Sprint 2): Bilbo ladders and 4-week heavy blocks per goal
   (`cycle_number`, `base_1rm_kg`, `current_prescribed_weight_kg`, `current_week_or_session`,
   `status`: `active` | `deload_recommended` | `pr_test_ready` | `completed`).
+
+- `exercises_catalog` (Sprint 3): biomechanical profile per exercise (`category`, `equipment`, `primary_muscle`,
+  `muscle_weights` JSONB, `joint_stress` JSONB, default rep range). Read-only for users.
+- `user_routines` (Sprint 3): weekly routines; one active per user.
+- `routine_exercises` (Sprint 3): exercises of a routine by `day_number` (1..7), `order_index`, `target_sets`, rep range.
+
+## 5.1 Science Engine (`src/lib/science-engine/volumeAndRisk.ts`)
+Pure functions. Fractional weekly sets per muscle = `target_sets x muscle_weights[muscle]`.
+Status against MEV / MAV / MRV: `under_mev`, `optimal_mav`, `high_approaching_mrv`, `over_mrv`.
+Joint overlap: two consecutive days (including day 7 -> day 1) that both hold an exercise with
+`joint_stress >= 6` on the same joint. Antagonist balance alert above 1.4:1 (push/pull and quads/posterior).
+The landmark numbers are constants in that file: change them there and update the tests.
 
 ## 6. Progression Engine (`src/lib/math/progressionEngine.ts`)
 Pure functions (no I/O, no clock); Spanish text lives in `src/lib/progression/messages.ts`.
@@ -93,6 +120,8 @@ lives in `docs/ISO_25010_AND_SECURITY.md`; keep it up to date when a control cha
   Never lower a threshold to make a build pass.
 
 ### 7.4 Quality gates (CI: `.github/workflows/devsecops-ci.yml`)
-Runs on every push and pull request to `develop` and `main`. All of these must pass locally before a commit:
+Runs on every push to `main`, `develop` and the work branches (`feature/**`, `feat/**`, `bugfix/**`, `fix/**`,
+`hotfix/**`, `chore/**`, `docs/**`) and on every pull request to `develop` and `main`.
+All of these must pass locally before a commit:
 `npm run lint`, `npm run typecheck`, `npm run test:coverage`, `npm run build`.
 CI also runs `npm audit --audit-level=high`, gitleaks (secrets), Semgrep (SAST) and SonarCloud.

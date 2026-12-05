@@ -14,7 +14,7 @@ import {
 } from "@/lib/progression/goalActions";
 import { MUSCLE_GROUP_LABELS, PROGRESSION_LABELS, formatKg } from "@/lib/progression/messages";
 import { usesCycles } from "@/lib/math/progressionEngine";
-import type { UserGoal } from "@/lib/types";
+import type { ExerciseCatalogItem, UserGoal } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -42,10 +42,12 @@ export function GoalsManager({
   userId,
   programId,
   goals,
+  catalog,
 }: {
   userId: string;
   programId: string | null;
   goals: UserGoal[];
+  catalog: ExerciseCatalogItem[];
 }) {
   const router = useRouter();
   const [modal, setModal] = useState<Modal>(null);
@@ -196,7 +198,13 @@ export function GoalsManager({
             <DialogDescription>Elige el ejercicio, su progresión y tu objetivo.</DialogDescription>
           </DialogHeader>
           {modal?.kind === "form" ? (
-            <GoalForm key={modal.goal?.id ?? "new"} goal={modal.goal} onSubmit={saveGoal} onCancel={() => setModal(null)} />
+            <GoalForm
+              key={modal.goal?.id ?? "new"}
+              goal={modal.goal}
+              catalog={catalog}
+              onSubmit={saveGoal}
+              onCancel={() => setModal(null)}
+            />
           ) : null}
         </DialogContent>
       </Dialog>
